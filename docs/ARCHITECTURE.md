@@ -12,7 +12,7 @@ The brief refers to 12 modules without naming them, so the list below is my assu
 | 2 | Candidate profile | As a candidate, I can maintain my profile and CV so employers can assess me. | Mandatory |
 | 3 | Company profile | As an employer, I can create and edit my company. | Mandatory |
 | 4 | Opportunities | As an employer, I can create, publish and close opportunities. | Mandatory |
-| 5 | Search and filtering | As a candidate, I can filter by keyword, city, type and skill. | Mandatory |
+| 5 | Search and filtering | As a candidate, I can filter by keyword, city, type, work mode and skill. As an employer, I can search candidates who opted in. | Mandatory |
 | 6 | Applications | As a candidate, I can apply once to an opportunity and see my applications. | Mandatory |
 | 7 | Status pipeline | As an employer, I can move an application through stages with a note. | Mandatory |
 | 8 | Skills | As a candidate or employer, I can tag skills. As an admin, I can manage the list. | Mandatory |
@@ -43,10 +43,10 @@ Every table has an `id` primary key and timestamps unless noted.
 
 | Table | Columns | Keys and constraints |
 |---|---|---|
-| users | name, email, password, role | UNIQUE(email) |
-| candidate_profiles | user_id, headline, bio, city, experience_years, resume_path | FK user_id, UNIQUE(user_id) |
-| companies | owner_id, name, slug, city, website, verified_at | FK owner_id to users, UNIQUE(slug) |
-| opportunities | company_id, title, description, type, city, status, deadline, published_at | FK company_id |
+| users | name, email, password, role, status (active, suspended) | UNIQUE(email) |
+| candidate_profiles | user_id, headline, bio, city, experience_years, resume_path, visibility (private by default, searchable) | FK user_id, UNIQUE(user_id) |
+| companies | owner_id, name, slug, industry, city, website, verification_status | FK owner_id to users, UNIQUE(slug) |
+| opportunities | company_id, posted_by, title, slug, description, type, work_mode, city, salary_min, salary_max, status, deadline, published_at | FKs company_id, posted_by to users; UNIQUE(slug) |
 | skills | name | UNIQUE(name) |
 | opportunity_skill | opportunity_id, skill_id (no id) | PK(opportunity_id, skill_id), both FKs |
 | candidate_skill | candidate_id, skill_id (no id) | PK(candidate_id, skill_id), both FKs |
@@ -54,6 +54,18 @@ Every table has an `id` primary key and timestamps unless noted.
 | application_status_histories | application_id, from_status, to_status, changed_by, note, created_at | FKs, insert only |
 | notifications | uuid id, type, notifiable_type, notifiable_id, data, read_at | Laravel's standard table, polymorphic (no FK) |
 | activity_logs | user_id, action, subject_type, subject_id, properties, created_at | FK user_id |
+
+### Delete rules
+
+| Foreign key | On delete |
+|---|---|
+| candidate_profiles.user_id, candidate_skill (both), opportunity_skill (both) | cascade |
+| companies.owner_id, opportunities.company_id, opportunities.posted_by | restrict |
+| applications.opportunity_id, applications.candidate_id | restrict |
+| application_status_histories.application_id, changed_by | restrict |
+| activity_logs.user_id | set null (column is nullable) |
+
+Companies and opportunities are soft deleted, and users are suspended rather than removed, so application history is kept.
 
 `candidate_id` always refers to `users.id`. Listings are called `opportunities` because Laravel already uses `jobs` for its queue.
 
@@ -63,11 +75,12 @@ Every table has an `id` primary key and timestamps unless noted.
 |---|---|
 | opportunities(status, published_at) | Latest open opportunities |
 | opportunities(status, city, type, published_at) | Filtering by city and type |
+| opportunities(status, work_mode, published_at) | Filtering by work mode |
 | opportunities(company_id, status) | An employer's listings |
 | FULLTEXT opportunities(title, description) | Keyword search |
 | opportunity_skill(skill_id, opportunity_id) | Opportunities by skill |
 | candidate_skill(skill_id, candidate_id) | Candidate search by skill |
-| candidate_profiles(city, experience_years) | Candidate search by city and experience |
+| candidate_profiles(visibility, city, experience_years) | Search of opted-in candidates |
 | applications(opportunity_id, status, created_at) | Employer pipeline view |
 | applications(candidate_id, created_at) | A candidate's applications |
 | application_status_histories(application_id, created_at) | Status timeline |
@@ -100,9 +113,15 @@ flowchart LR
 
 ### Status transitions
 
+Statuses live in one PHP backed enum, `ApplicationStatus`, which the Service and validation both use.
+
 `submitted → reviewing → shortlisted → interview → offered → hired`
 
 An application can be `rejected` or `withdrawn` from any stage before `hired`. A Service rejects any other move.
+
+### Services and API protection
+
+`OpportunityService`, `ApplicationWorkflowService` (transitions, history and queued notification), `CandidateSearchService` and `AnalyticsService` hold the business rules. API routes use Sanctum, rate limiting (`throttle:api`) and JSON resources. Role middleware guards route groups, and Policies check ownership.
 
 ### Permissions
 
@@ -110,7 +129,8 @@ An application can be `rejected` or `withdrawn` from any stage before `hired`. A
 |---|---|---|---|
 | Browse open opportunities | Yes | Yes | Yes |
 | Edit candidate profile | Own | No | No |
-| View candidate profile | Own | Applicants to own company | All |
+| View candidate profile | Own | Own applicants and opted-in candidates | All |
+| Search candidates | No | Opted-in only | All |
 | Create or edit company | No | Own | All |
 | Create or edit opportunity | No | Own company | All |
 | Apply | Yes | No | No |
@@ -118,6 +138,8 @@ An application can be `rejected` or `withdrawn` from any stage before `hired`. A
 | View applications | Own | Own company | All |
 | Change application status | No | Own company | No |
 | Verify company, manage skills | No | No | Yes |
+| Suspend users, moderate posts | No | No | Yes |
+| View platform analytics | No | No | Yes |
 | View activity log | No | No | Yes |
 
 Permissions are enforced on the server with Policies. Hiding buttons in Vue is only for usability.
