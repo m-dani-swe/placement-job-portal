@@ -1,0 +1,31 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CandidateProfileController;
+use App\Http\Controllers\Api\V1\CompanyController;
+use App\Http\Controllers\Api\V1\OpportunityController;
+use App\Models\Skill;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('throttle:auth')->group(function () {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+});
+
+Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function () {
+    Route::post('logout', [AuthController::class, 'logout']);
+    Route::get('skills', fn () => ['data' => Skill::orderBy('name')->get(['id', 'name'])]);
+
+    Route::middleware('role:candidate')->controller(CandidateProfileController::class)->group(function () {
+        Route::get('candidate-profile', 'show');
+        Route::put('candidate-profile', 'update');
+        Route::delete('candidate-profile', 'destroy');
+    });
+
+    Route::middleware('role:employer,admin')->group(function () {
+        Route::apiResource('companies', CompanyController::class);
+        Route::apiResource('opportunities', OpportunityController::class)->except(['index', 'show']);
+    });
+
+    Route::apiResource('opportunities', OpportunityController::class)->only(['index', 'show']);
+});

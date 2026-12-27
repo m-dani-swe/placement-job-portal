@@ -21,7 +21,7 @@ composer install
 cp .env.example .env
 php artisan key:generate
 mysql -u root -e "CREATE DATABASE placement_job_portal;"
-php artisan migrate
+php artisan migrate --seed
 npm install
 npm run build
 php artisan serve
@@ -30,5 +30,29 @@ php artisan serve
 On Windows Command Prompt, use `copy .env.example .env` instead of `cp`.
 
 Then open http://localhost:8000.
+
+## Sample accounts
+
+The seeder creates synthetic data only. All accounts use the password `password`.
+
+| Role | Email |
+|---|---|
+| Candidate | test@example.com |
+| Employer | employer@example.com |
+| Admin | admin@example.com |
+
+To reset the database: `php artisan migrate:fresh --seed`
+
+## API
+
+Endpoints are under `/api/v1`. Register or log in to get a token, then send it as `Authorization: Bearer <token>`.
+Run `php artisan route:list --path=api` for the full list.
+
+## Tests
+
+```bash
+npm run build
+php artisan test
+```
 
 If your MySQL user has a password, add it to `.env` before running the migration, and add `-p` to the `mysql` command.
