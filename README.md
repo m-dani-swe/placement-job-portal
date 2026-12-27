@@ -46,7 +46,7 @@ To reset the database: `php artisan migrate:fresh --seed`
 ## API
 
 Endpoints are under `/api/v1`. Register or log in to get a token, then send it as `Authorization: Bearer <token>`.
-Run `php artisan route:list --path=api` for the full list.
+See [docs/API.md](docs/API.md) for every endpoint and `docs/postman/` for the Postman collection.
 
 ## Tests
 
