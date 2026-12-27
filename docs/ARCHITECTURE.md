@@ -43,10 +43,11 @@ Every table has an `id` primary key and timestamps unless noted.
 
 | Table | Columns | Keys and constraints |
 |---|---|---|
-| users | name, email, password, role, status (active, suspended) | UNIQUE(email) |
+| users | name, email, password, role, status (active, suspended, deactivated) | UNIQUE(email) |
 | candidate_profiles | user_id, headline, bio, city, experience_years, resume_path, visibility (private by default, searchable) | FK user_id, UNIQUE(user_id) |
 | companies | owner_id, name, slug, industry, city, website, verification_status | FK owner_id to users, UNIQUE(slug) |
 | opportunities | company_id, posted_by, title, slug, description, type, work_mode, city, salary_min, salary_max, status, deadline, published_at | FKs company_id, posted_by to users; UNIQUE(slug) |
+| educations, experiences | candidate_profile_id and history fields | FK, cascade |
 | skills | name | UNIQUE(name) |
 | opportunity_skill | opportunity_id, skill_id (no id) | PK(opportunity_id, skill_id), both FKs |
 | candidate_skill | candidate_id, skill_id (no id) | PK(candidate_id, skill_id), both FKs |
