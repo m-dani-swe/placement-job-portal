@@ -85,7 +85,7 @@ class BackendCoreTest extends TestCase
 
     public function test_nobody_can_register_as_admin(): void
     {
-        $this->postJson('/api/v1/register', [
+        $this->postJson('/api/v1/auth/register', [
             'name' => 'Sneaky',
             'email' => 'sneaky@example.com',
             'password' => 'password',
@@ -110,7 +110,7 @@ class BackendCoreTest extends TestCase
 
         $this->post('/login', ['email' => $user->email, 'password' => 'password']);
         $this->assertGuest();
-        $this->postJson('/api/v1/login', ['email' => $user->email, 'password' => 'password'])->assertUnprocessable();
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])->assertUnprocessable();
     }
 
     public function test_candidate_can_save_and_delete_their_profile(): void
@@ -118,15 +118,15 @@ class BackendCoreTest extends TestCase
         $skill = Skill::factory()->create();
         Sanctum::actingAs(User::factory()->create());
 
-        $this->putJson('/api/v1/candidate-profile', [
+        $this->putJson('/api/v1/candidate/profile', [
             'headline' => 'Junior developer',
             'skill_ids' => [$skill->id],
             'educations' => [['institution' => 'Example University', 'degree' => 'BSCS', 'start_year' => 2022, 'end_year' => 2026]],
             'experiences' => [['company_name' => 'Example Ltd', 'title' => 'Intern', 'start_date' => '2026-01-01']],
         ])->assertSuccessful()->assertJsonPath('data.visibility', 'private')->assertJsonCount(1, 'data.educations');
 
-        $this->getJson('/api/v1/candidate-profile')->assertOk()->assertJsonPath('data.visibility', 'private');
-        $this->deleteJson('/api/v1/candidate-profile')->assertNoContent();
+        $this->getJson('/api/v1/candidate/profile')->assertOk()->assertJsonPath('data.visibility', 'private');
+        $this->deleteJson('/api/v1/candidate/profile')->assertNoContent();
         $this->assertDatabaseCount('educations', 0);
     }
 
