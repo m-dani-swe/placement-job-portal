@@ -20,10 +20,7 @@ class AuthController extends Controller
     {
         $user = $users->register($request->validated());
 
-        return response()->json([
-            'token' => $user->createToken('api')->plainTextToken,
-            'user' => new UserResource($user),
-        ], 201);
+        return $this->tokenResponse($user, 201);
     }
 
     public function login(ApiLoginRequest $request): JsonResponse
@@ -35,10 +32,7 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => trans('auth.failed')]);
         }
 
-        return response()->json([
-            'token' => $user->createToken('api')->plainTextToken,
-            'user' => new UserResource($user),
-        ]);
+        return $this->tokenResponse($user);
     }
 
     public function logout(Request $request): Response
@@ -46,5 +40,13 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->noContent();
+    }
+
+    private function tokenResponse(User $user, int $status = 200): JsonResponse
+    {
+        return response()->json(['data' => [
+            'token' => $user->createToken('api')->plainTextToken,
+            'user' => new UserResource($user),
+        ]], $status);
     }
 }
