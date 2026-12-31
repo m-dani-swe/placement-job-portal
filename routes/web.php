@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\CandidateProfileController;
+use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -14,9 +18,23 @@ Route::get('/', function () {
     ]);
 });
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/opportunities', [OpportunityController::class, 'index'])->name('opportunities.index');
+
+    Route::middleware('role:candidate')->group(function () {
+        Route::get('/candidate/profile', [CandidateProfileController::class, 'edit'])->name('candidate.profile.edit');
+        Route::put('/candidate/profile', [CandidateProfileController::class, 'update'])->name('candidate.profile.update');
+        Route::post('/opportunities/{opportunity}/apply', [OpportunityController::class, 'apply'])->name('opportunities.apply');
+    });
+
+    Route::middleware('role:employer')->group(function () {
+        Route::post('/companies', [CompanyController::class, 'store'])->name('companies.store');
+        Route::get('/opportunities/create', [OpportunityController::class, 'create'])->name('opportunities.create');
+        Route::post('/opportunities', [OpportunityController::class, 'store'])->name('opportunities.store');
+    });
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

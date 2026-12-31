@@ -62,7 +62,33 @@ class DatabaseSeeder extends Seeder
                 $history = $application->statusHistories()->make(['to_status' => ApplicationStatus::Submitted]);
                 $history->changed_by = $candidate->id;
                 $history->save();
+
+                $application->load('opportunity.company');
+                $this->advance($application, $application->id % 6);
             }
         }
+    }
+
+    /** Moves some seeded applications along the pipeline so dashboards have data. */
+    private function advance(Application $application, int $steps): void
+    {
+        $path = [
+            ApplicationStatus::Submitted,
+            ApplicationStatus::Reviewing,
+            ApplicationStatus::Shortlisted,
+            ApplicationStatus::Interview,
+            ApplicationStatus::Offered,
+            ApplicationStatus::Hired,
+        ];
+        $employerId = $application->opportunity->company->owner_id;
+
+        for ($step = 1; $step <= $steps; $step++) {
+            $history = $application->statusHistories()->make(['from_status' => $path[$step - 1], 'to_status' => $path[$step]]);
+            $history->changed_by = $employerId;
+            $history->save();
+        }
+
+        $application->status = $path[$steps];
+        $application->save();
     }
 }
