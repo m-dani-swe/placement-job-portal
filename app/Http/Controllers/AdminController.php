@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Http\Requests\ModerateOpportunityRequest;
 use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Opportunity;
@@ -33,12 +34,9 @@ class AdminController extends Controller
         return back()->with('success', 'Account deactivated.');
     }
 
-    public function moderateOpportunity(Request $request, Opportunity $opportunity, OpportunityService $opportunities): RedirectResponse
+    public function moderateOpportunity(ModerateOpportunityRequest $request, Opportunity $opportunity, OpportunityService $opportunities): RedirectResponse
     {
-        $data = $request->validate([
-            'decision' => ['required', 'in:approved,rejected'],
-            'note' => ['nullable', 'string', 'max:255'],
-        ]);
+        $data = $request->validated();
         $opportunities->moderate($request->user(), $opportunity, $data['decision'], $data['note'] ?? null);
 
         return back()->with('success', "Opportunity {$data['decision']}.");

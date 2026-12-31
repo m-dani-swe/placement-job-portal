@@ -66,7 +66,89 @@
               "  const data = pm.response.json().data;",
               "  pm.expect(data.token).to.be.a('string');",
               "  pm.expect(data.user).to.not.have.property('password');",
-              "  pm.environment.set('token', data.token);",
+              "  pm.environment.set('employer_token', data.token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Log in as candidate (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"password\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns a token and no password', () => {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.token).to.be.a('string');",
+              "  pm.expect(data.user).to.not.have.property('password');",
+              "  pm.environment.set('candidate_token', data.token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Log in as admin (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"password\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns a token and no password', () => {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.token).to.be.a('string');",
+              "  pm.expect(data.user).to.not.have.property('password');",
+              "  pm.environment.set('admin_token', data.token);",
               "});"
             ]
           }
@@ -89,7 +171,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{employer_token}}",
               "type": "string"
             }
           ]
@@ -128,7 +210,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{employer_token}}",
               "type": "string"
             }
           ]
@@ -171,7 +253,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{employer_token}}",
               "type": "string"
             }
           ]
@@ -210,7 +292,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{employer_token}}",
               "type": "string"
             }
           ]
@@ -244,7 +326,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{employer_token}}",
               "type": "string"
             }
           ]
@@ -282,7 +364,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{employer_token}}",
               "type": "string"
             }
           ]
@@ -320,7 +402,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{employer_token}}",
               "type": "string"
             }
           ]
@@ -340,7 +422,7 @@
       ]
     },
     {
-      "name": "Log in as candidate (200)",
+      "name": "Unapproved post refuses applications (403)",
       "request": {
         "method": "POST",
         "header": [
@@ -353,13 +435,104 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/auth/login",
+        "url": "{{base_url}}/opportunities/{{opportunity_id}}/apply",
         "auth": {
-          "type": "noauth"
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{candidate_token}}",
+              "type": "string"
+            }
+          ]
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"password\"\n}"
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Non-admin cannot moderate (403)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/opportunities/{{opportunity_id}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{employer_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"approved\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin approves (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/opportunities/{{opportunity_id}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"approved\"\n}"
         }
       },
       "event": [
@@ -369,12 +542,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('status is 200', () => pm.response.to.have.status(200));",
-              "pm.test('returns a token and no password', () => {",
-              "  const data = pm.response.json().data;",
-              "  pm.expect(data.token).to.be.a('string');",
-              "  pm.expect(data.user).to.not.have.property('password');",
-              "  pm.environment.set('token', data.token);",
-              "});"
+              "pm.test('is approved', () => pm.expect(pm.response.json().data.moderation_status).to.eql('approved'));"
             ]
           }
         }
@@ -400,7 +568,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{candidate_token}}",
               "type": "string"
             }
           ]
@@ -443,7 +611,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{candidate_token}}",
               "type": "string"
             }
           ]
@@ -481,7 +649,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{candidate_token}}",
               "type": "string"
             }
           ]
@@ -519,7 +687,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{candidate_token}}",
               "type": "string"
             }
           ]
@@ -535,7 +703,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('status is 201', () => pm.response.to.have.status(201));"
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.environment.set('application_id', pm.response.json().data.id);"
             ]
           }
         }
@@ -561,7 +730,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{candidate_token}}",
               "type": "string"
             }
           ]
@@ -600,7 +769,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{candidate_token}}",
               "type": "string"
             }
           ]
@@ -619,9 +788,9 @@
       ]
     },
     {
-      "name": "Log in as employer again (200)",
+      "name": "Candidate cannot self-promote (403)",
       "request": {
-        "method": "POST",
+        "method": "PATCH",
         "header": [
           {
             "key": "Accept",
@@ -632,13 +801,104 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/auth/login",
+        "url": "{{base_url}}/applications/{{application_id}}/status",
         "auth": {
-          "type": "noauth"
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{candidate_token}}",
+              "type": "string"
+            }
+          ]
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"employer@example.com\",\n  \"password\": \"password\"\n}"
+          "raw": "{\n  \"status\": \"hired\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid transition (422)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/applications/{{application_id}}/status",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{employer_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"hired\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Valid transition (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/applications/{{application_id}}/status",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{employer_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"reviewing\"\n}"
         }
       },
       "event": [
@@ -648,12 +908,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('status is 200', () => pm.response.to.have.status(200));",
-              "pm.test('returns a token and no password', () => {",
-              "  const data = pm.response.json().data;",
-              "  pm.expect(data.token).to.be.a('string');",
-              "  pm.expect(data.user).to.not.have.property('password');",
-              "  pm.environment.set('token', data.token);",
-              "});"
+              "pm.test('moved', () => pm.expect(pm.response.json().data.status).to.eql('reviewing'));"
             ]
           }
         }
@@ -675,7 +930,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{employer_token}}",
               "type": "string"
             }
           ]
@@ -709,7 +964,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{token}}",
+              "value": "{{employer_token}}",
               "type": "string"
             }
           ]

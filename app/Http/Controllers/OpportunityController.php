@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\Opportunity;
 use App\Services\ApplicationService;
 use App\Services\OpportunityService;
+use App\Support\LikePattern;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class OpportunityController extends Controller
             ->active()
             ->when($filters['q'] !== '', function (Builder $query) use ($filters) {
                 // Escape wildcards so that "50%" is searched for literally.
-                $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['q']).'%';
+                $like = LikePattern::contains($filters['q']);
 
                 $query->where(fn (Builder $match) => $match
                     ->whereRaw("title like ? escape '!'", [$like])
