@@ -56,3 +56,9 @@ php artisan test
 ```
 
 If your MySQL user has a password, add it to `.env` before running the migration, and add `-p` to the `mysql` command.
+
+## Notifications and uploads
+
+- Status notifications are queued. Run `php artisan queue:work` to send them. With `MAIL_MAILER=log` they are written to `storage/logs/laravel.log`.
+- Resumes may be up to 5 MB, so set `upload_max_filesize=5M` (or higher) and `post_max_size=8M` in `php.ini`.
+

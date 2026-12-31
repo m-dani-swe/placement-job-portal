@@ -66,7 +66,8 @@ class OpportunityController extends Controller
     public function show(Request $request, Opportunity $opportunity): Response
     {
         $user = $request->user();
-        $applied = $opportunity->applications()->where('candidate_id', $user->id)->exists();
+        $application = $opportunity->applications()->where('candidate_id', $user->id)->first();
+        $applied = $application !== null;
 
         // Closed and expired roles stay readable; drafts are only for their owner.
         abort_if($opportunity->status === OpportunityStatus::Draft && $user->cannot('update', $opportunity), 404);
@@ -88,6 +89,8 @@ class OpportunityController extends Controller
                 'skills' => $opportunity->skills->pluck('name'),
                 'company' => $opportunity->company?->only(['name', 'industry', 'city', 'website']),
             ],
+            'resumeUrl' => $application?->resume_path ? route('applications.resume', $application) : null,
+            'canManage' => $user->can('update', $opportunity),
             'applyState' => match (true) {
                 $user->role !== UserRole::Candidate => 'unavailable',
                 $applied => 'applied',

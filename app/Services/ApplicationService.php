@@ -10,6 +10,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 class ApplicationService
@@ -17,7 +18,10 @@ class ApplicationService
     public function apply(User $candidate, Opportunity $opportunity, array $data): Application
     {
         // Kept on the private disk, so a resume is never reachable by URL.
-        $resume = isset($data['resume']) ? $data['resume']->store('resumes', 'local') : null;
+        // A UUID name, so nothing about the candidate or their file name is kept in the path.
+        $resume = isset($data['resume'])
+            ? $data['resume']->storeAs('resumes', Str::uuid().'.'.$data['resume']->extension(), 'local')
+            : null;
 
         try {
             return DB::transaction(function () use ($candidate, $opportunity, $data, $resume) {

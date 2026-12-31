@@ -131,7 +131,7 @@ Fields, all optional: `headline`, `bio`, `city`, `experience_years` (0 to 60), `
 | POST `/opportunities/{id}/apply` | Candidate, open opportunity | 201 | 401, 403, 404, 409, 422 |
 | GET `/applications` | Signed in | 200 | 401 |
 
-`apply` accepts an optional `cover_note` and an optional `resume` (PDF, up to 2 MB, sent as `multipart/form-data`). Candidates see their own applications, employers see those for their companies (with the candidate's `id` and `name`), and admins see all.
+`apply` accepts an optional `cover_note` and an optional `resume` (PDF or DOCX, up to 5 MB, sent as `multipart/form-data`). Candidates see their own applications, employers see those for their companies (with the candidate's `id` and `name`), and admins see all.
 
 ```json
 {
@@ -165,3 +165,7 @@ Company fields: `name` (required on create), `industry`, `city`, `website`.
 4. Run the whole collection in order. Each request has a JavaScript assertion.
 
 Wait a minute between runs to stay within the login limit.
+
+## Application status
+
+`PATCH /applications/{id}/status` with `status`. Only the employer who owns the company may call it. Allowed steps are submitted, reviewing, shortlisted, interview, offered, hired, one at a time, or `rejected` from any open stage. Returns 200, or 401, 403, 404, 422.

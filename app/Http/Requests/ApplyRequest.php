@@ -16,16 +16,16 @@ class ApplyRequest extends FormRequest
     {
         return [
             'cover_note' => ['nullable', 'string', 'max:5000'],
-            'resume' => ['nullable', 'file', 'mimes:pdf', 'extensions:pdf', 'max:2048'],
+            'resume' => ['nullable', 'file', 'mimes:pdf,docx', 'extensions:pdf,docx', 'max:5120'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'resume.mimes' => 'The resume must be a PDF file.',
-            'resume.extensions' => 'The resume must be a PDF file.',
-            'resume.max' => 'The resume must be 2 MB or smaller.',
+            'resume.mimes' => 'The resume must be a PDF or DOCX file.',
+            'resume.extensions' => 'The resume must be a PDF or DOCX file.',
+            'resume.max' => 'The resume must be 5 MB or smaller.',
         ];
     }
 }

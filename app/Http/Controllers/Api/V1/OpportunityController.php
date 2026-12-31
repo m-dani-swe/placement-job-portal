@@ -61,7 +61,7 @@ class OpportunityController extends Controller
 
     public function update(UpdateOpportunityRequest $request, Opportunity $opportunity, OpportunityService $opportunities): OpportunityResource
     {
-        return new OpportunityResource($opportunities->update($opportunity, $request->validated()));
+        return new OpportunityResource($opportunities->update($request->user(), $opportunity, $request->validated()));
     }
 
     public function destroy(Opportunity $opportunity, OpportunityService $opportunities): Response

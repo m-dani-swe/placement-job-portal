@@ -41,7 +41,7 @@ defineProps({
             <h2 class="font-semibold text-gray-800">Recent opportunities</h2>
             <ul v-if="recentJobs.length" class="mt-2 divide-y divide-gray-100">
                 <li v-for="job in recentJobs" :key="job.id" class="flex flex-wrap justify-between gap-2 py-2 text-sm">
-                    <span class="font-medium text-gray-900">{{ job.title }}</span>
+                    <Link :href="route('opportunities.applicants', job.id)" class="font-medium text-indigo-700 underline">{{ job.title }}</Link>
                     <span class="text-gray-600"><span class="capitalize">{{ job.status }}</span> · {{ job.applications }} applications</span>
                 </li>
             </ul>

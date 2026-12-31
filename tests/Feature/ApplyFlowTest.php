@@ -80,8 +80,8 @@ class ApplyFlowTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         foreach ([
-            UploadedFile::fake()->create('cv.docx', 10),
-            UploadedFile::fake()->create('cv.pdf', 3000, 'application/pdf'),
+            UploadedFile::fake()->create('cv.doc', 10),
+            UploadedFile::fake()->create('cv.pdf', 6000, 'application/pdf'),
             UploadedFile::fake()->create('cv.pdf', 10, 'image/png'),
         ] as $file) {
             $this->post("/opportunities/{$job->id}/apply", ['resume' => $file])->assertSessionHasErrors('resume');
