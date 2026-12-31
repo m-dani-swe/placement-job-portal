@@ -8,7 +8,6 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\Application;
 use App\Models\ApplicationStatusHistory;
-use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\User;
@@ -65,10 +64,13 @@ class DashboardService
 
         $jobCounts = (clone $jobs)->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
+        $awaiting = (clone $jobs)->where('status', OpportunityStatus::Active)->where('moderation_status', '!=', 'approved')->count();
+
         return [
             'hasCompany' => $companyIds->isNotEmpty(),
             'jobs' => [
-                'published' => (int) ($jobCounts[OpportunityStatus::Active->value] ?? 0),
+                'published' => (int) ($jobCounts[OpportunityStatus::Active->value] ?? 0) - $awaiting,
+                'awaiting' => $awaiting,
                 'draft' => (int) ($jobCounts[OpportunityStatus::Draft->value] ?? 0),
                 'closed' => (int) ($jobCounts[OpportunityStatus::Closed->value] ?? 0),
             ],
@@ -89,7 +91,24 @@ class DashboardService
         $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim((string) $search)).'%';
 
         return [
-            'pendingCompanies' => Company::query()->where('verification_status', 'pending')->oldest()->limit(10)->get(['id', 'name', 'city']),
+            'pendingOpportunities' => Opportunity::query()
+                ->where('moderation_status', 'pending')
+                ->where('status', OpportunityStatus::Active)
+                ->with('company')
+                ->oldest()
+                ->limit(10)
+                ->get()
+                ->map(fn (Opportunity $job) => [
+                    'id' => $job->id,
+                    'title' => $job->title,
+                    'company' => $job->company?->name,
+                ]),
+            // Pending companies first, then the rest, so a decision can be reversed.
+            'companies' => Company::query()
+                ->orderByRaw("case when verification_status = 'pending' then 0 else 1 end")
+                ->latest('id')
+                ->limit(10)
+                ->get(['id', 'name', 'city', 'verification_status']),
             'users' => User::query()
                 ->where('role', '!=', UserRole::Admin)
                 ->where('status', UserStatus::Active)
@@ -98,14 +117,6 @@ class DashboardService
                 ->limit(10)
                 ->get(['id', 'name', 'email', 'role']),
             'search' => (string) $search,
-            'logs' => AuditLog::query()->with('actor')->latest('id')->limit(15)->get()
-                ->map(fn (AuditLog $log) => [
-                    'id' => $log->id,
-                    'action' => $log->action,
-                    'subject' => class_basename($log->subject_type).' #'.$log->subject_id,
-                    'actor' => $log->actor?->name ?? 'System',
-                    'date' => $log->created_at->format('Y-m-d H:i'),
-                ]),
         ];
     }
 

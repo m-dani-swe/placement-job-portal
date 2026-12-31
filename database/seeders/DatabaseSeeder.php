@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\Skill;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -45,6 +46,12 @@ class DatabaseSeeder extends Seeder
             $opportunity = Opportunity::factory()->for($company)->create(['posted_by' => $company->owner_id]);
             $opportunity->skills()->attach($skills->random(3)->pluck('id'));
 
+            // A few posts left for the admin to approve or reject.
+            if ($i >= 46) {
+                $opportunity->moderation_status = 'pending';
+                $opportunity->save();
+            }
+
             return $opportunity;
         });
 
@@ -57,10 +64,12 @@ class DatabaseSeeder extends Seeder
                 $application = Application::factory()->create([
                     'candidate_id' => $candidate->id,
                     'opportunity_id' => $opportunities[($index + $offset) % $opportunities->count()]->id,
+                    'created_at' => $appliedAt = now()->subDays(random_int(8, 30)),
                 ]);
 
                 $history = $application->statusHistories()->make(['to_status' => ApplicationStatus::Submitted]);
                 $history->changed_by = $candidate->id;
+                $history->created_at = $appliedAt;
                 $history->save();
 
                 $application->load('opportunity.company');
@@ -85,10 +94,20 @@ class DatabaseSeeder extends Seeder
         for ($step = 1; $step <= $steps; $step++) {
             $history = $application->statusHistories()->make(['from_status' => $path[$step - 1], 'to_status' => $path[$step]]);
             $history->changed_by = $employerId;
+            // Between a few hours and a day after the step before.
+            $history->created_at = $at = ($at ?? $application->created_at)->copy()->addHours(random_int(4, 30));
             $history->save();
         }
 
         $application->status = $path[$steps];
         $application->save();
+
+        // Some sample entries so the activity log is not empty.
+        if ($steps > 0) {
+            app(AuditLogger::class)->record($application->opportunity->company->owner, 'application.status_changed', $application, [
+                'from' => $path[$steps - 1]->value,
+                'to' => $path[$steps]->value,
+            ]);
+        }
     }
 }

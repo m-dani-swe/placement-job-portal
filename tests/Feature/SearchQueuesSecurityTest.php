@@ -105,7 +105,7 @@ class SearchQueuesSecurityTest extends TestCase
             ['opportunity.published', 'opportunity.closed', 'admin.company_moderated', 'admin.user_deactivated'],
             AuditLog::orderBy('id')->pluck('action')->all(),
         );
-        $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->component('Dashboard/Admin')->has('logs', 4));
+        $this->get('/admin/logs')->assertInertia(fn (Assert $page) => $page->component('Admin/Logs')->has('logs.data', 4));
 
         $this->expectException(LogicException::class);
         AuditLog::first()->update(['action' => 'changed']);

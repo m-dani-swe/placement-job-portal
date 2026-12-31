@@ -37,6 +37,9 @@ const move = (applicant, status) => {
         </template>
 
         <p class="text-sm text-gray-600">Status: <span class="capitalize">{{ opportunity.status }}</span> · {{ applicants.total }} applications</p>
+        <p v-if="opportunity.moderation !== 'approved'" class="rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">
+            {{ opportunity.moderation === 'pending' ? 'Waiting for admin approval. Candidates cannot see it yet.' : `Rejected by an admin. ${opportunity.moderationNote ?? ''} Candidates cannot see it.` }}
+        </p>
         <p v-if="error" role="alert" class="rounded-md bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>
 
         <EmptyState v-if="!applicants.data.length" title="No applications yet">They will appear here as candidates apply.</EmptyState>

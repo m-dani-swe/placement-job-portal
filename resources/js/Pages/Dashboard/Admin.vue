@@ -1,40 +1,82 @@
 <script setup>
+import BarList from '@/Components/BarList.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import PageShell from '@/Components/PageShell.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
-import { router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import StatCard from '@/Components/StatCard.vue';
+import { Link, router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
-    pendingCompanies: { type: Array, required: true },
+    analytics: { type: Object, default: null },
+    pendingOpportunities: { type: Array, required: true },
+    companies: { type: Array, required: true },
     users: { type: Array, required: true },
     search: { type: String, default: '' },
-    logs: { type: Array, required: true },
 });
+
+const stageRows = computed(() => Object.entries(props.analytics?.stages ?? {}).map(([label, total]) => ({ label, total })));
 
 const term = ref(props.search);
 const busy = ref(false);
 const options = { preserveScroll: true, preserveState: true, onStart: () => (busy.value = true), onFinish: () => (busy.value = false) };
 
-const moderate = (company, decision) => router.patch(route('admin.companies.moderate', company.id), { decision }, options);
+const review = (job, decision) => {
+    const note = decision === 'rejected' ? window.prompt(`Why is "${job.title}" being rejected? (optional)`, '') : '';
+    if (note === null) return;
+
+    router.patch(route('admin.opportunities.moderate', job.id), { decision, note: note.slice(0, 255) }, options);
+};
+const toggle = (company) =>
+    router.patch(route('admin.companies.moderate', company.id), { decision: company.verification_status === 'verified' ? 'rejected' : 'verified' }, options);
 const deactivate = (user) => window.confirm(`Deactivate ${user.name}?`) && router.patch(route('admin.users.deactivate', user.id), {}, options);
 const find = () => router.get(route('dashboard'), term.value ? { search: term.value } : {}, options);
 </script>
 
 <template>
     <PageShell title="Admin dashboard">
+        <template #action>
+            <Link :href="route('admin.logs')" class="text-sm text-indigo-700 underline">Activity log</Link>
+        </template>
+
+        <template v-if="analytics">
+            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatCard label="Applications" :value="analytics.totalApplications" />
+                <StatCard label="Reached shortlist" :value="`${analytics.conversion.shortlisted}%`" />
+                <StatCard label="Hired (conversion)" :value="`${analytics.conversion.hired}%`" />
+                <StatCard label="Avg hours to first review" :value="analytics.hoursToFirstReview ?? '—'" />
+            </div>
+            <div class="grid gap-3 lg:grid-cols-3">
+                <BarList title="Applications by stage" :rows="stageRows" />
+                <BarList title="Open roles by type" :rows="analytics.rolesByType" />
+                <BarList title="Open roles by city" :rows="analytics.rolesByCity" />
+            </div>
+            <p class="text-xs text-gray-500">Figures as of {{ analytics.generatedAt }}. Refreshed after changes, or every 5 minutes.</p>
+        </template>
+        <p v-else role="alert" class="rounded-md bg-red-50 p-3 text-sm text-red-700">Reports are unavailable right now. Moderation still works.</p>
+
         <section class="rounded-lg bg-white p-4 shadow-sm">
-            <h2 class="font-semibold text-gray-800">Companies waiting for review</h2>
-            <ul v-if="pendingCompanies.length" class="divide-y divide-gray-100">
-                <li v-for="company in pendingCompanies" :key="company.id" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                    <span>{{ company.name }} <span class="text-gray-500">{{ company.city }}</span></span>
+            <h2 class="font-semibold text-gray-800">Opportunities waiting for approval</h2>
+            <ul v-if="pendingOpportunities.length" class="divide-y divide-gray-100">
+                <li v-for="job in pendingOpportunities" :key="job.id" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                    <Link :href="route('opportunities.show', job.id)" class="min-w-0 break-words text-indigo-700 underline">{{ job.title }} · {{ job.company }}</Link>
                     <span class="flex gap-2">
-                        <SecondaryButton :disabled="busy" @click="moderate(company, 'verified')">Verify</SecondaryButton>
-                        <SecondaryButton :disabled="busy" @click="moderate(company, 'rejected')">Reject</SecondaryButton>
+                        <SecondaryButton :disabled="busy" @click="review(job, 'approved')">Approve</SecondaryButton>
+                        <SecondaryButton :disabled="busy" @click="review(job, 'rejected')">Reject</SecondaryButton>
                     </span>
                 </li>
             </ul>
-            <EmptyState v-else class="mt-3" title="Nothing to review">New companies will appear here.</EmptyState>
+            <EmptyState v-else class="mt-3" title="Nothing to review">New posts will appear here.</EmptyState>
+        </section>
+
+        <section class="rounded-lg bg-white p-4 shadow-sm">
+            <h2 class="font-semibold text-gray-800">Employer verification</h2>
+            <ul class="divide-y divide-gray-100">
+                <li v-for="company in companies" :key="company.id" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                    <span>{{ company.name }} <span class="text-gray-500">{{ company.city }} · {{ company.verification_status }}</span></span>
+                    <SecondaryButton :disabled="busy" @click="toggle(company)">{{ company.verification_status === 'verified' ? 'Remove verification' : 'Verify' }}</SecondaryButton>
+                </li>
+            </ul>
         </section>
 
         <section class="rounded-lg bg-white p-4 shadow-sm">
@@ -49,17 +91,6 @@ const find = () => router.get(route('dashboard'), term.value ? { search: term.va
                     <SecondaryButton :disabled="busy" @click="deactivate(user)">Deactivate</SecondaryButton>
                 </li>
             </ul>
-        </section>
-
-        <section class="rounded-lg bg-white p-4 shadow-sm">
-            <h2 class="font-semibold text-gray-800">Recent activity</h2>
-            <ul v-if="logs.length" class="divide-y divide-gray-100">
-                <li v-for="log in logs" :key="log.id" class="py-2 text-sm">
-                    <span class="font-medium">{{ log.action }}</span> · {{ log.subject }}
-                    <span class="block text-gray-500">{{ log.actor }}, {{ log.date }}</span>
-                </li>
-            </ul>
-            <EmptyState v-else class="mt-3" title="No activity yet">Publishing, status changes and moderation are recorded here.</EmptyState>
         </section>
     </PageShell>
 </template>
