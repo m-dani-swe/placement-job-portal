@@ -20,6 +20,7 @@ class OpportunityResource extends JsonResource
             'salary_min' => $this->salary_min,
             'salary_max' => $this->salary_max,
             'status' => $this->status,
+            'moderation_status' => $this->moderation_status,
             'deadline' => $this->deadline?->toDateString(),
             'published_at' => $this->published_at,
             'company' => new CompanyResource($this->whenLoaded('company')),

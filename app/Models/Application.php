@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ApplicationStatus;
+use App\Services\AnalyticsService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,12 @@ class Application extends Model
     use HasFactory;
 
     protected $fillable = ['cover_note'];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => AnalyticsService::forget());
+        static::deleted(fn () => AnalyticsService::forget());
+    }
 
     protected function casts(): array
     {

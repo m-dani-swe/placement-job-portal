@@ -14,6 +14,7 @@ const links = computed(() => [
               { name: 'candidates.index', label: 'Find candidates' },
           ]
         : []),
+    ...(user.value.role === 'admin' ? [{ name: 'admin.logs', label: 'Activity log' }] : []),
     { name: 'profile.edit', label: 'Account' },
 ]);
 </script>

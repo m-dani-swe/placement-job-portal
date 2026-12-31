@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OpportunityStatus;
+use App\Services\AnalyticsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,14 @@ class Opportunity extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = ['title', 'description', 'type', 'work_mode', 'city', 'salary_min', 'salary_max', 'status', 'deadline'];
+
+    protected $attributes = ['moderation_status' => 'approved'];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => AnalyticsService::forget());
+        static::deleted(fn () => AnalyticsService::forget());
+    }
 
     protected function casts(): array
     {
@@ -51,6 +60,7 @@ class Opportunity extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', OpportunityStatus::Active)
+            ->where('moderation_status', 'approved')
             ->where(fn (Builder $open) => $open->whereNull('deadline')->orWhereDate('deadline', '>=', today()));
     }
 
@@ -62,6 +72,7 @@ class Opportunity extends Model
     public function isOpen(): bool
     {
         return $this->status === OpportunityStatus::Active
+            && $this->moderation_status === 'approved'
             && ($this->deadline === null || $this->deadline->gte(today()));
     }
 }

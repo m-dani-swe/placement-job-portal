@@ -39,6 +39,8 @@ class ApplicantController extends Controller
                 'id' => $opportunity->id,
                 'title' => $opportunity->title,
                 'status' => $opportunity->status->value,
+                'moderation' => $opportunity->moderation_status,
+                'moderationNote' => $opportunity->moderation_note,
             ],
             'applicants' => $applicants,
         ]);

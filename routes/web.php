@@ -52,6 +52,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/applications/{application}/resume', ResumeController::class)->name('applications.resume');
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/logs', [AdminController::class, 'logs'])->name('admin.logs');
+        Route::patch('/admin/opportunities/{opportunity}', [AdminController::class, 'moderateOpportunity'])->name('admin.opportunities.moderate');
         Route::patch('/admin/companies/{company}', [AdminController::class, 'moderateCompany'])->name('admin.companies.moderate');
         Route::patch('/admin/users/{user}/deactivate', [AdminController::class, 'deactivateUser'])->name('admin.users.deactivate');
     });

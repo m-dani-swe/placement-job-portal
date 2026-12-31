@@ -70,7 +70,9 @@ class OpportunityController extends Controller
         $applied = $application !== null;
 
         // Closed and expired roles stay readable; drafts are only for their owner.
-        abort_if($opportunity->status === OpportunityStatus::Draft && $user->cannot('update', $opportunity), 404);
+        // Unapproved posts are hidden too, unless the candidate applied before it was sent back.
+        $hidden = $opportunity->status === OpportunityStatus::Draft || $opportunity->moderation_status !== 'approved';
+        abort_if($hidden && ! $applied && $user->cannot('update', $opportunity), 404);
 
         $opportunity->load(['company', 'skills']);
 
