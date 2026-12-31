@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CandidateProfileController;
 use App\Http\Controllers\Api\V1\CompanyController;
+use App\Http\Controllers\Api\V1\ModerationController;
 use App\Http\Controllers\Api\V1\OpportunityController;
 use App\Models\Skill;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,7 @@ Route::name('api.')->group(function () {
 
         Route::post('opportunities/{opportunity}/apply', [ApplicationController::class, 'store'])->middleware('role:candidate');
         Route::get('applications', [ApplicationController::class, 'index']);
+        Route::patch('admin/opportunities/{opportunity}', ModerationController::class)->middleware('role:admin');
         Route::patch('applications/{application}/status', [ApplicationController::class, 'updateStatus']);
 
         Route::middleware('role:employer,admin')->group(function () {

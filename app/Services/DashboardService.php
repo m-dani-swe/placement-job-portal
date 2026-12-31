@@ -11,6 +11,8 @@ use App\Models\ApplicationStatusHistory;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\User;
+use App\Support\LikePattern;
+use App\Support\ProfileCompleteness;
 use Illuminate\Database\Eloquent\Builder;
 
 class DashboardService
@@ -37,10 +39,7 @@ class DashboardService
             ->get();
 
         return [
-            'completeness' => [
-                'percent' => (int) round(count(array_filter($checks)) / count($checks) * 100),
-                'missing' => array_keys(array_filter($checks, fn (bool $done) => ! $done)),
-            ],
+            'completeness' => ProfileCompleteness::score($checks),
             'statusCounts' => $this->statusCounts($user->applications()->getQuery()),
             'timeline' => $timeline->map(fn (ApplicationStatusHistory $item) => [
                 'id' => $item->id,
@@ -88,7 +87,7 @@ class DashboardService
 
     public function admin(?string $search): array
     {
-        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim((string) $search)).'%';
+        $like = LikePattern::contains(trim((string) $search));
 
         return [
             'pendingOpportunities' => Opportunity::query()

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\CandidateProfile;
+use App\Support\LikePattern;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -27,7 +28,7 @@ class CandidateSearchService
                 }
             })
             ->when($keyword !== '', function (Builder $query) use ($keyword) {
-                $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $keyword).'%';
+                $like = LikePattern::contains($keyword);
 
                 $query->where(fn (Builder $match) => $match
                     ->whereRaw("headline like ? escape '!'", [$like])

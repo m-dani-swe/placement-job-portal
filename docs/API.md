@@ -161,7 +161,7 @@ Company fields: `name` (required on create), `industry`, `city`, `website`.
 
 1. Run `php artisan migrate:fresh --seed`, then `php artisan serve`.
 2. In Postman, import `docs/postman/collection.json` and `docs/postman/environment.json`.
-3. Select the **Placement local** environment. It holds `{{base_url}}` and `{{token}}`, and the login requests fill in the token.
+3. Select the **Placement local** environment. It holds `{{base_url}}` and one token per role, filled in by the login requests. From the command line: `npx newman run docs/postman/collection.json -e docs/postman/environment.json`. Login is limited to 6 a minute, so wait a minute between repeated runs.
 4. Run the whole collection in order. Each request has a JavaScript assertion.
 
 Wait a minute between runs to stay within the login limit.
@@ -169,3 +169,8 @@ Wait a minute between runs to stay within the login limit.
 ## Application status
 
 `PATCH /applications/{id}/status` with `status`. Only the employer who owns the company may call it. Allowed steps are submitted, reviewing, shortlisted, interview, offered, hired, one at a time, or `rejected` from any open stage. Returns 200, or 401, 403, 404, 422.
+
+## Moderation
+
+`PATCH /admin/opportunities/{id}` with `decision` (`approved` or `rejected`) and an optional `note`. Admins only. Returns 200, or 401, 403, 404, 422.
+
