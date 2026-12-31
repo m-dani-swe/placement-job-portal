@@ -7,15 +7,22 @@ use App\Models\Application;
 use App\Models\Opportunity;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class ApplicationService
 {
     public function apply(User $candidate, Opportunity $opportunity, array $data): Application
     {
+        // Kept on the private disk, so a resume is never reachable by URL.
+        $resume = isset($data['resume']) ? $data['resume']->store('resumes', 'local') : null;
+
         try {
-            return DB::transaction(function () use ($candidate, $opportunity, $data) {
-                $application = new Application($data);
+            return DB::transaction(function () use ($candidate, $opportunity, $data, $resume) {
+                $application = new Application(Arr::only($data, 'cover_note'));
+                $application->resume_path = $resume;
                 $application->opportunity_id = $opportunity->id;
                 $application->candidate_id = $candidate->id;
                 $application->save();
@@ -26,9 +33,15 @@ class ApplicationService
 
                 return $application->refresh()->load('opportunity.company');
             });
-        } catch (UniqueConstraintViolationException) {
+        } catch (Throwable $exception) {
+            if ($resume) {
+                Storage::disk('local')->delete($resume);
+            }
+
             // The database decides, so two simultaneous requests cannot both succeed.
-            abort(409, 'You have already applied for this opportunity.');
+            abort_if($exception instanceof UniqueConstraintViolationException, 409, 'You have already applied for this opportunity.');
+
+            throw $exception;
         }
     }
 }

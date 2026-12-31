@@ -131,7 +131,7 @@ Fields, all optional: `headline`, `bio`, `city`, `experience_years` (0 to 60), `
 | POST `/opportunities/{id}/apply` | Candidate, open opportunity | 201 | 401, 403, 404, 409, 422 |
 | GET `/applications` | Signed in | 200 | 401 |
 
-`apply` accepts an optional `cover_note`. Candidates see their own applications, employers see those for their companies (with the candidate's `id` and `name`), and admins see all.
+`apply` accepts an optional `cover_note` and an optional `resume` (PDF, up to 2 MB, sent as `multipart/form-data`). Candidates see their own applications, employers see those for their companies (with the candidate's `id` and `name`), and admins see all.
 
 ```json
 {

@@ -22,6 +22,9 @@ Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verif
 
 Route::middleware('auth')->group(function () {
     Route::get('/opportunities', [OpportunityController::class, 'index'])->name('opportunities.index');
+    Route::get('/opportunities/{opportunity}', [OpportunityController::class, 'show'])
+        ->whereNumber('opportunity')
+        ->name('opportunities.show');
 
     Route::middleware('role:candidate')->group(function () {
         Route::get('/candidate/profile', [CandidateProfileController::class, 'edit'])->name('candidate.profile.edit');
