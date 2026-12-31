@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OpportunityStatus;
 use App\Enums\UserRole;
 use App\Http\Requests\ApplyRequest;
 use App\Http\Requests\StoreOpportunityRequest;
@@ -9,6 +10,7 @@ use App\Models\Company;
 use App\Models\Opportunity;
 use App\Services\ApplicationService;
 use App\Services\OpportunityService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,14 +22,29 @@ class OpportunityController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
+        $filters = collect(['q', 'work_mode', 'city', 'type'])
+            ->mapWithKeys(fn (string $key) => [$key => is_string($value = $request->query($key)) ? trim($value) : ''])
+            ->all();
 
         $opportunities = Opportunity::query()
             ->active()
-            ->with('company')
+            ->when($filters['q'] !== '', function (Builder $query) use ($filters) {
+                // Escape wildcards so that "50%" is searched for literally.
+                $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['q']).'%';
+
+                $query->where(fn (Builder $match) => $match
+                    ->whereRaw("title like ? escape '!'", [$like])
+                    ->orWhereHas('company', fn (Builder $company) => $company->whereRaw("name like ? escape '!'", [$like])));
+            })
+            ->when($filters['work_mode'] !== '', fn (Builder $query) => $query->where('work_mode', $filters['work_mode']))
+            ->when($filters['city'] !== '', fn (Builder $query) => $query->where('city', $filters['city']))
+            ->when($filters['type'] !== '', fn (Builder $query) => $query->where('type', $filters['type']))
+            ->with(['company', 'skills'])
             ->withExists(['applications as applied' => fn ($query) => $query->where('candidate_id', $user->id)])
             ->latest('published_at')
             ->latest('id')
             ->paginate(12)
+            ->withQueryString()
             ->through(fn (Opportunity $job) => [
                 'id' => $job->id,
                 'title' => $job->title,
@@ -35,12 +52,48 @@ class OpportunityController extends Controller
                 'city' => $job->city,
                 'workMode' => $job->work_mode,
                 'type' => $job->type,
+                'skills' => $job->skills->pluck('name'),
                 'applied' => (bool) $job->applied,
             ]);
 
         return Inertia::render('Opportunities/Index', [
             'opportunities' => $opportunities,
-            'canApply' => $user->role === UserRole::Candidate,
+            'filters' => $filters,
+            'cities' => Opportunity::query()->active()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city'),
+        ]);
+    }
+
+    public function show(Request $request, Opportunity $opportunity): Response
+    {
+        $user = $request->user();
+        $applied = $opportunity->applications()->where('candidate_id', $user->id)->exists();
+
+        // Closed and expired roles stay readable; drafts are only for their owner.
+        abort_if($opportunity->status === OpportunityStatus::Draft && $user->cannot('update', $opportunity), 404);
+
+        $opportunity->load(['company', 'skills']);
+
+        return Inertia::render('Opportunities/Show', [
+            'opportunity' => [
+                'id' => $opportunity->id,
+                'title' => $opportunity->title,
+                'description' => $opportunity->description,
+                'city' => $opportunity->city,
+                'workMode' => $opportunity->work_mode,
+                'type' => $opportunity->type,
+                'salaryMin' => $opportunity->salary_min,
+                'salaryMax' => $opportunity->salary_max,
+                'deadline' => $opportunity->deadline?->toDateString(),
+                'daysLeft' => $opportunity->deadline ? (int) today()->diffInDays($opportunity->deadline, false) : null,
+                'skills' => $opportunity->skills->pluck('name'),
+                'company' => $opportunity->company?->only(['name', 'industry', 'city', 'website']),
+            ],
+            'applyState' => match (true) {
+                $user->role !== UserRole::Candidate => 'unavailable',
+                $applied => 'applied',
+                ! $opportunity->isOpen() => 'closed',
+                default => 'open',
+            },
         ]);
     }
 
