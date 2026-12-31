@@ -8,6 +8,8 @@ import { computed, ref } from 'vue';
 const props = defineProps({
     opportunity: { type: Object, required: true },
     applyState: { type: String, required: true },
+    resumeUrl: { type: String, default: null },
+    canManage: { type: Boolean, required: true },
 });
 
 const applying = ref(false);
@@ -63,7 +65,9 @@ const website = computed(() => (/^https?:\/\//i.test(props.opportunity.company?.
                         <PrimaryButton v-if="applyState === 'open'" type="button" @click="applying = true">Apply Now</PrimaryButton>
                         <p v-else-if="applyState === 'applied'" class="font-medium text-green-700">Already Applied</p>
                         <p v-else-if="applyState === 'closed'" class="font-medium text-gray-600">Closed / Expired</p>
+                        <Link v-else-if="canManage" :href="route('opportunities.applicants', opportunity.id)" class="text-sm text-indigo-700 underline">Manage applicants</Link>
                         <p v-else class="text-sm text-gray-600">Only candidate accounts can apply.</p>
+                        <a v-if="resumeUrl" :href="resumeUrl" class="mt-2 block text-sm text-indigo-700 underline">Download your resume</a>
                     </div>
                 </section>
 

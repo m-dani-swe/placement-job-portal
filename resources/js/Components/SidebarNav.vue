@@ -9,7 +9,11 @@ const links = computed(() => [
     { name: 'dashboard', label: 'Dashboard' },
     { name: 'opportunities.index', label: 'Opportunities' },
     ...(user.value.role === 'candidate' ? [{ name: 'candidate.profile.edit', label: 'My profile' }] : []),
-    ...(user.value.role === 'employer' ? [{ name: 'opportunities.create', label: 'Post opportunity' }] : []),
+    ...(user.value.role === 'employer' ? [
+              { name: 'opportunities.create', label: 'Post opportunity' },
+              { name: 'candidates.index', label: 'Find candidates' },
+          ]
+        : []),
     { name: 'profile.edit', label: 'Account' },
 ]);
 </script>

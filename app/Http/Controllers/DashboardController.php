@@ -17,7 +17,7 @@ class DashboardController extends Controller
         return match ($user->role) {
             UserRole::Candidate => Inertia::render('Dashboard/Candidate', $dashboards->candidate($user)),
             UserRole::Employer => Inertia::render('Dashboard/Employer', $dashboards->employer($user)),
-            UserRole::Admin => Inertia::render('Dashboard/Admin'),
+            UserRole::Admin => Inertia::render('Dashboard/Admin', $dashboards->admin($request->string('search')->limit(100, '')->toString())),
         };
     }
 }

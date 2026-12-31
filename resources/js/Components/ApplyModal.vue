@@ -5,7 +5,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { useForm } from '@inertiajs/vue3';
 
-const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES = 5 * 1024 * 1024;
 
 const props = defineProps({
     show: { type: Boolean, required: true },
@@ -20,8 +20,8 @@ const pickResume = (event) => {
     const file = event.target.files[0] ?? null;
     let error = '';
 
-    if (file && !file.name.toLowerCase().endsWith('.pdf')) error = 'The resume must be a PDF file.';
-    else if (file && file.size > MAX_BYTES) error = 'The resume must be 2 MB or smaller.';
+    if (file && !/\.(pdf|docx)$/i.test(file.name)) error = 'The resume must be a PDF or DOCX file.';
+    else if (file && file.size > MAX_BYTES) error = 'The resume must be 5 MB or smaller.';
 
     form.clearErrors('resume');
     form.resume = error ? null : file;
@@ -59,8 +59,8 @@ const submit = () =>
             </div>
 
             <div>
-                <label for="resume" class="text-sm font-medium text-gray-700">Resume (optional, PDF, up to 2 MB)</label>
-                <input id="resume" type="file" accept="application/pdf,.pdf" class="mt-1 block w-full text-sm" @change="pickResume" />
+                <label for="resume" class="text-sm font-medium text-gray-700">Resume (optional, PDF or DOCX, up to 5 MB)</label>
+                <input id="resume" type="file" accept=".pdf,.docx" class="mt-1 block w-full text-sm" @change="pickResume" />
                 <InputError class="mt-1" :message="form.errors.resume" />
             </div>
 

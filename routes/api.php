@@ -27,6 +27,7 @@ Route::name('api.')->group(function () {
 
         Route::post('opportunities/{opportunity}/apply', [ApplicationController::class, 'store'])->middleware('role:candidate');
         Route::get('applications', [ApplicationController::class, 'index']);
+        Route::patch('applications/{application}/status', [ApplicationController::class, 'updateStatus']);
 
         Route::middleware('role:employer,admin')->group(function () {
             Route::apiResource('companies', CompanyController::class);

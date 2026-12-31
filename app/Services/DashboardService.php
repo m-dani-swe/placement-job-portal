@@ -4,8 +4,12 @@ namespace App\Services;
 
 use App\Enums\ApplicationStatus;
 use App\Enums\OpportunityStatus;
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
 use App\Models\Application;
 use App\Models\ApplicationStatusHistory;
+use App\Models\AuditLog;
+use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -76,6 +80,31 @@ class DashboardService
                     'title' => $job->title,
                     'status' => $job->status->value,
                     'applications' => $job->applications_count,
+                ]),
+        ];
+    }
+
+    public function admin(?string $search): array
+    {
+        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim((string) $search)).'%';
+
+        return [
+            'pendingCompanies' => Company::query()->where('verification_status', 'pending')->oldest()->limit(10)->get(['id', 'name', 'city']),
+            'users' => User::query()
+                ->where('role', '!=', UserRole::Admin)
+                ->where('status', UserStatus::Active)
+                ->where(fn (Builder $query) => $query->whereRaw("name like ? escape '!'", [$like])->orWhereRaw("email like ? escape '!'", [$like]))
+                ->latest('id')
+                ->limit(10)
+                ->get(['id', 'name', 'email', 'role']),
+            'search' => (string) $search,
+            'logs' => AuditLog::query()->with('actor')->latest('id')->limit(15)->get()
+                ->map(fn (AuditLog $log) => [
+                    'id' => $log->id,
+                    'action' => $log->action,
+                    'subject' => class_basename($log->subject_type).' #'.$log->subject_id,
+                    'actor' => $log->actor?->name ?? 'System',
+                    'date' => $log->created_at->format('Y-m-d H:i'),
                 ]),
         ];
     }
