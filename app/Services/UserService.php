@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\OpportunityStatus;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Models\Opportunity;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -33,7 +36,22 @@ class UserService
             $user->save();
             $user->tokens()->delete();
             $user->candidateProfile()->update(['visibility' => 'private']);
+            $this->closeOpportunities($user, $actor);
             $this->audit->record($actor, 'admin.user_deactivated', $user);
         });
+    }
+
+    /** A deactivated employer cannot review anyone, so their jobs stop taking applications. */
+    private function closeOpportunities(User $user, ?User $actor): void
+    {
+        Opportunity::query()
+            ->where('status', OpportunityStatus::Active)
+            ->whereHas('company', fn (Builder $company) => $company->where('owner_id', $user->id))
+            ->get()
+            ->each(function (Opportunity $opportunity) use ($actor) {
+                $opportunity->status = OpportunityStatus::Closed;
+                $opportunity->save();
+                $this->audit->record($actor, 'opportunity.closed', $opportunity, ['reason' => 'owner deactivated']);
+            });
     }
 }

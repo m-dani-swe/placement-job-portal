@@ -26,6 +26,7 @@ defineProps({
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard label="Published jobs" :value="jobs.published" />
             <StatCard label="Awaiting approval" :value="jobs.awaiting" />
+            <StatCard label="Past deadline" :value="jobs.expired" />
             <StatCard label="Pending (draft)" :value="jobs.draft" />
             <StatCard label="Closed jobs" :value="jobs.closed" />
             <StatCard label="Total applicants" :value="totalApplicants" />

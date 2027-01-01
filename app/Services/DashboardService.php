@@ -64,11 +64,14 @@ class DashboardService
         $jobCounts = (clone $jobs)->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
         $awaiting = (clone $jobs)->where('status', OpportunityStatus::Active)->where('moderation_status', '!=', 'approved')->count();
+        // The same rule candidates see, so an expired job is not shown as published.
+        $published = (clone $jobs)->active()->count();
 
         return [
             'hasCompany' => $companyIds->isNotEmpty(),
             'jobs' => [
-                'published' => (int) ($jobCounts[OpportunityStatus::Active->value] ?? 0) - $awaiting,
+                'published' => $published,
+                'expired' => (int) ($jobCounts[OpportunityStatus::Active->value] ?? 0) - $awaiting - $published,
                 'awaiting' => $awaiting,
                 'draft' => (int) ($jobCounts[OpportunityStatus::Draft->value] ?? 0),
                 'closed' => (int) ($jobCounts[OpportunityStatus::Closed->value] ?? 0),
