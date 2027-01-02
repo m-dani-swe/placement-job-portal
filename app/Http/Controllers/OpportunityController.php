@@ -8,6 +8,7 @@ use App\Http\Requests\ApplyRequest;
 use App\Http\Requests\StoreOpportunityRequest;
 use App\Models\Company;
 use App\Models\Opportunity;
+use App\Models\Skill;
 use App\Services\ApplicationService;
 use App\Services\OpportunityService;
 use App\Support\LikePattern;
@@ -107,6 +108,7 @@ class OpportunityController extends Controller
     {
         return Inertia::render('Opportunities/Create', [
             'companies' => $request->user()->companies()->orderBy('name')->get(['id', 'name']),
+            'skills' => Skill::orderBy('name')->get(['id', 'name']),
         ]);
     }
 

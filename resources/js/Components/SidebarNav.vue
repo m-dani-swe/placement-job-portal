@@ -8,13 +8,16 @@ const user = computed(() => usePage().props.auth.user);
 const links = computed(() => [
     { name: 'dashboard', label: 'Dashboard' },
     { name: 'opportunities.index', label: 'Opportunities' },
-    ...(user.value.role === 'candidate' ? [{ name: 'candidate.profile.edit', label: 'My profile' }] : []),
+    ...(user.value.role === 'candidate' ? [{ name: 'applications.index', label: 'My applications' }, { name: 'candidate.profile.edit', label: 'My profile' }] : []),
     ...(user.value.role === 'employer' ? [
+              { name: 'opportunities.mine', label: 'My opportunities' },
               { name: 'opportunities.create', label: 'Post opportunity' },
+              { name: 'companies.index', label: 'Company' },
               { name: 'candidates.index', label: 'Find candidates' },
           ]
         : []),
-    ...(user.value.role === 'admin' ? [{ name: 'admin.logs', label: 'Activity log' }] : []),
+    ...(user.value.role === 'admin' ? [{ name: 'admin.skills.index', label: 'Skills' }, { name: 'admin.logs', label: 'Activity log' }] : []),
+    { name: 'notifications.index', label: 'Notifications', badge: usePage().props.unreadNotifications },
     { name: 'profile.edit', label: 'Account' },
 ]);
 </script>
@@ -35,6 +38,7 @@ const links = computed(() => [
                 :class="route().current(link.name) ? 'bg-indigo-50 text-indigo-700' : 'text-gray-600 hover:bg-gray-50'"
             >
                 {{ link.label }}
+                <span v-if="link.badge" class="ml-2 rounded-full bg-indigo-600 px-2 text-xs text-white">{{ link.badge }}</span>
             </Link>
         </nav>
 
