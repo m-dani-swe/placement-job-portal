@@ -1,0 +1,26 @@
+{
+  "name": "Placement local",
+  "values": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api/v1",
+      "enabled": true
+    },
+    {
+      "key": "employer_token",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "candidate_token",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment"
+}

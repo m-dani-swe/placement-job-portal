@@ -1,58 +1,92 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Placement Job Portal
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A job and application tracker built with Laravel, Vue 3, Inertia and Tailwind CSS.
 
-## About Laravel
+## What it does
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| Role | Can |
+|---|---|
+| Candidate | Keep a profile with skills, education and experience; search and apply with a resume; follow, withdraw and get notified about applications |
+| Employer | Manage a company, post opportunities with skills, review applicants and move them through stages, search candidates who opted in |
+| Admin | Approve posts, verify companies, manage skills, deactivate accounts, view analytics and the activity log |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+See the [demo walkthrough](docs/DEMO.md) for screenshots of each flow.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Requirements
 
-## Learning Laravel
+- PHP 8.3+
+- Composer 2
+- Node.js 22+
+- MySQL 8
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Built with PHP 8.3.38, Laravel 13.49.0, Node 24.15.0 and MySQL 8.4.3.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Setup
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/m-dani-swe/placement-job-portal.git
+cd placement-job-portal
+composer install
+cp .env.example .env
+php artisan key:generate
+mysql -u root -e "CREATE DATABASE placement_job_portal;"
+php artisan migrate --seed
+npm install
+npm run build
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+On Windows Command Prompt, use `copy .env.example .env` instead of `cp`.
 
-## Contributing
+Then open http://localhost:8000.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Sample accounts
 
-## Code of Conduct
+The seeder creates synthetic data only. All accounts use the password `password`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Role | Email |
+|---|---|
+| Candidate | test@example.com |
+| Employer | employer@example.com |
+| Admin | admin@example.com |
 
-## Security Vulnerabilities
+To reset the database: `php artisan migrate:fresh --seed`
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Notifications are queued, so run `php artisan queue:work` in a second terminal while you try the app. Without it, no notifications appear.
 
-## License
+## API
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Endpoints are under `/api/v1`. Register or log in to get a token, then send it as `Authorization: Bearer <token>`.
+See [docs/API.md](docs/API.md) for every endpoint and `docs/postman/` for the Postman collection.
+
+## Tests
+
+```bash
+npm run build
+php artisan test
+```
+
+If your MySQL user has a password, add it to `.env` before running the migration, and add `-p` to the `mysql` command.
+
+## Notifications and uploads
+
+- Status notifications appear in the app and are emailed. Both are queued, so run `php artisan queue:work`. With `MAIL_MAILER=log` they are written to `storage/logs/laravel.log`.
+- Resumes may be up to 5 MB, so set `upload_max_filesize=5M` (or higher) and `post_max_size=8M` in `php.ini`.
+
+## Deployment
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the production checklist, backups, monitoring and rollback.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/DATABASE.md](docs/DATABASE.md) | Tables, relationships and indexes |
+| [docs/API.md](docs/API.md) | REST API and Postman collection |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Production setup, backups and rollback |
+| [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) | Security checks, fixes and known gaps |
+| [docs/DEMO.md](docs/DEMO.md) | Walkthrough with screenshots |
+
+## Admin and performance
+
+See [docs/ADMIN.md](docs/ADMIN.md). Run `php artisan profile:queries` on local MySQL to regenerate the profiling results.

@@ -1,0 +1,161 @@
+Placement Job Portal v1.0.0 - PHPUnit report (101 tests, 537 assertions)
+Run with: vendor/bin/phpunit --testdox
+PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
+
+
+Time: 00:04.067, Memory: 77.00 MB
+
+Admin Reporting (Tests\Feature\AdminReporting)
+ ✔ New posts stay hidden until an admin approves them
+ ✔ Only admins can moderate or read the log
+ ✔ Report figures are correct
+ ✔ The cache is cleared when data changes
+ ✔ A failing report does not break the admin page
+
+Api Contract (Tests\Feature\ApiContract)
+ ✔ Login returns a token without private fields
+ ✔ Applying twice returns 409
+ ✔ Closed opportunities and employers cannot apply
+ ✔ Application list is limited by role
+ ✔ Error responses have a clean shape
+
+Application Status (Tests\Unit\ApplicationStatus)
+ ✔ Each status allows only its own next steps with data set "submitted"
+ ✔ Each status allows only its own next steps with data set "reviewing"
+ ✔ Each status allows only its own next steps with data set "shortlisted"
+ ✔ Each status allows only its own next steps with data set "interview"
+ ✔ Each status allows only its own next steps with data set "offered"
+ ✔ Each status allows only its own next steps with data set "hired"
+ ✔ Each status allows only its own next steps with data set "rejected"
+ ✔ Each status allows only its own next steps with data set "withdrawn"
+
+Apply Flow (Tests\Feature\ApplyFlow)
+ ✔ Page links point to pages not the api
+ ✔ Listing filters by the url query
+ ✔ Details page shows the right apply state
+ ✔ A pdf resume is stored privately
+ ✔ Bad resumes are rejected
+
+Authentication (Tests\Feature\Auth\Authentication)
+ ✔ Login screen can be rendered
+ ✔ Users can authenticate using the login screen
+ ✔ Users can not authenticate with invalid password
+ ✔ Users can logout
+
+Auth Rate Limit (Tests\Feature\Regression\AuthRateLimit)
+ ✔ Registration and password reset are rate limited
+
+Backend Core (Tests\Feature\BackendCore)
+ ✔ Employer cannot update or delete another employers opportunity
+ ✔ Employer cannot manage another employers company or post under it
+ ✔ Employer can create update and delete their own opportunity
+ ✔ Salary maximum cannot be below the saved minimum
+ ✔ Candidates only see open opportunities and cannot create them
+ ✔ Nobody can register as admin
+ ✔ Role and status cannot be mass assigned
+ ✔ Deactivated users cannot sign in
+ ✔ Candidate can save and delete their profile
+ ✔ Application policy limits access to the candidate and company owner
+ ✔ A candidate cannot apply twice
+ ✔ Application status transitions
+
+Candidate Search Service (Tests\Unit\CandidateSearchService)
+ ✔ Every selected skill is required
+ ✔ Private and deactivated candidates are never returned
+
+Dashboard (Tests\Feature\Dashboard)
+ ✔ Candidate sees only their own numbers
+ ✔ Employer sees only their own numbers
+ ✔ Employer can create a company and post an opportunity
+ ✔ Applying twice shows an error banner
+ ✔ Pages are limited by role
+ ✔ Candidate profile raises completeness
+
+Deactivated Employer (Tests\Feature\Regression\DeactivatedEmployer)
+ ✔ Jobs close when their employer is deactivated
+
+Email Verification (Tests\Feature\Auth\EmailVerification)
+ ✔ Email verification screen can be rendered
+ ✔ Email can be verified
+ ✔ Email is not verified with invalid hash
+
+Example (Tests\Feature\Example)
+ ✔ The application returns a successful response
+
+Expired Job Count (Tests\Feature\Regression\ExpiredJobCount)
+ ✔ Expired jobs are not counted as published
+
+Health Check (Tests\Feature\HealthCheck)
+ ✔ Health check passes when the database answers
+ ✔ Health check fails when the database is unreachable
+
+Like Pattern (Tests\Unit\LikePattern)
+ ✔ Wildcards in the search term are escaped
+
+Module Screens (Tests\Feature\ModuleScreens)
+ ✔ A candidate lists and withdraws only their own application
+ ✔ Status changes show as notifications and can be marked read
+ ✔ An employer edits their company but not another
+ ✔ An employer tags skills and sees their own posts
+ ✔ Only admins manage the skill list
+
+Password Confirmation (Tests\Feature\Auth\PasswordConfirmation)
+ ✔ Confirm password screen can be rendered
+ ✔ Password can be confirmed
+ ✔ Password is not confirmed with invalid password
+
+Password Reset (Tests\Feature\Auth\PasswordReset)
+ ✔ Reset password link screen can be rendered
+ ✔ Reset password link can be requested
+ ✔ Reset password screen can be rendered
+ ✔ Password can be reset with valid token
+
+Password Update (Tests\Feature\Auth\PasswordUpdate)
+ ✔ Password can be updated
+ ✔ Correct password must be provided to update password
+
+Profile (Tests\Feature\Profile)
+ ✔ Profile page is displayed
+ ✔ Profile information can be updated
+ ✔ Email verification status is unchanged when the email address is unchanged
+ ✔ User can delete their account
+ ✔ Correct password must be provided to delete account
+
+Profile Completeness (Tests\Unit\ProfileCompleteness)
+ ✔ It scores and lists what is missing
+ ✔ It handles all none and no checks
+
+Registration (Tests\Feature\Auth\Registration)
+ ✔ Registration screen can be rendered
+ ✔ New users can register
+
+Search Queues Security (Tests\Feature\SearchQueuesSecurity)
+ ✔ Search returns only opted in matching candidates
+ ✔ A status change is recorded and the candidate is notified
+ ✔ Nothing is sent when the transaction rolls back
+ ✔ Publish close and moderation are logged and logs cannot change
+ ✔ Resumes have uuid names and only the right people can download them
+ ✔ Applicant list is only for the owner
+
+Security Contract (Tests\Feature\SecurityContract)
+ ✔ Candidates and employers can register and log in
+ ✔ Registration cannot grant the admin role
+ ✔ An employer can create and update their own opportunity
+ ✔ An employer cannot touch another companys opportunity
+ ✔ A candidate applies once and a duplicate is refused
+ ✔ An invalid status transition is rejected
+ ✔ A candidate cannot promote their own application
+ ✔ A status change notifies the candidate
+ ✔ The status notification goes through the queue
+ ✔ A pdf resume is accepted
+ ✔ Script and html files are rejected
+ ✔ Someone else cannot download a resume
+ ✔ Moderation is admin only and is logged
+
+Security Headers (Tests\Feature\Regression\SecurityHeaders)
+ ✔ Pages api and downloads send security headers
+
+Token Expiry (Tests\Feature\Regression\TokenExpiry)
+ ✔ Api tokens stop working after seven days
+
+OK (101 tests, 537 assertions)
