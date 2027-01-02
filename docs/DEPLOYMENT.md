@@ -49,7 +49,11 @@ composer install --no-dev --optimize-autoloader
 php artisan key:generate
 npm ci && npm run build
 php artisan migrate --force
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
 sudo chown -R www-data:www-data storage bootstrap/cache
+sudo chmod -R g+w storage bootstrap/cache
 chmod 640 .env && sudo chgrp www-data .env
 ```
 
@@ -251,12 +255,20 @@ MySQL does not undo schema changes when a migration fails, so the database may b
 
 ```bash
 php artisan down
+sudo ls -lt /var/backups/portal | head        # pick the one taken before the deploy
+sudo gzip -t /var/backups/portal/placement_job_portal-YYYYMMDD-HHMMSS.sql.gz
 sudo mysql -e "DROP DATABASE placement_job_portal; CREATE DATABASE placement_job_portal;"
-gunzip -c /var/backups/portal/placement_job_portal-YYYYMMDD-HHMMSS.sql.gz | sudo mysql placement_job_portal
+sudo sh -c 'gunzip -c /var/backups/portal/placement_job_portal-YYYYMMDD-HHMMSS.sql.gz | mysql placement_job_portal'
 ```
 
 Then continue with A.
 
-### Afterwards
+### Verify the rollback
 
-Run the "After" checks in section 4, then write down what failed, when, and how it was fixed.
+- [ ] `git describe --tags` shows the release you went back to
+- [ ] `php artisan migrate:status` shows nothing pending
+- [ ] `/up` returns 200
+- [ ] `sudo supervisorctl status` shows the worker running, and `php artisan queue:failed` has nothing new
+- [ ] Log in and check that recent applications and resume downloads are there
+
+Then write down what failed, when, and how it was fixed.
