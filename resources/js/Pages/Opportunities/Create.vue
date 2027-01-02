@@ -5,7 +5,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import { useForm } from '@inertiajs/vue3';
 import { watch } from 'vue';
 
-const props = defineProps({ companies: { type: Array, required: true } });
+const props = defineProps({ companies: { type: Array, required: true }, skills: { type: Array, required: true } });
 
 const company = useForm({ name: '', city: '' });
 const job = useForm({
@@ -19,6 +19,7 @@ const job = useForm({
     salary_max: '',
     deadline: '',
     status: 'active',
+    skill_ids: [],
 });
 
 watch(
@@ -81,6 +82,16 @@ watch(
                     </select>
                 </FormField>
             </div>
+            <fieldset>
+                <legend class="text-sm font-medium text-gray-700">Required skills</legend>
+                <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    <label v-for="skill in skills" :key="skill.id" class="flex items-center gap-2 text-sm">
+                        <input v-model="job.skill_ids" type="checkbox" :value="skill.id" class="rounded border-gray-300" />
+                        {{ skill.name }}
+                    </label>
+                </div>
+                <p v-if="job.errors.skill_ids" class="mt-1 text-sm text-red-600">{{ job.errors.skill_ids }}</p>
+            </fieldset>
             <PrimaryButton :disabled="job.processing">{{ job.processing ? 'Saving…' : 'Save opportunity' }}</PrimaryButton>
         </form>
     </PageShell>

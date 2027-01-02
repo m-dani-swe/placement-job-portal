@@ -2,6 +2,16 @@
 
 A job and application tracker built with Laravel, Vue 3, Inertia and Tailwind CSS.
 
+## What it does
+
+| Role | Can |
+|---|---|
+| Candidate | Keep a profile with skills, education and experience; search and apply with a resume; follow, withdraw and get notified about applications |
+| Employer | Manage a company, post opportunities with skills, review applicants and move them through stages, search candidates who opted in |
+| Admin | Approve posts, verify companies, manage skills, deactivate accounts, view analytics and the activity log |
+
+See the [demo walkthrough](docs/DEMO.md) for screenshots of each flow.
+
 ## Requirements
 
 - PHP 8.3+
@@ -16,7 +26,6 @@ Built with PHP 8.3.38, Laravel 13.49.0, Node 24.15.0 and MySQL 8.4.3.
 ```bash
 git clone https://github.com/m-dani-swe/placement-job-portal.git
 cd placement-job-portal
-git checkout develop
 composer install
 cp .env.example .env
 php artisan key:generate
@@ -43,6 +52,8 @@ The seeder creates synthetic data only. All accounts use the password `password`
 
 To reset the database: `php artisan migrate:fresh --seed`
 
+Notifications are queued, so run `php artisan queue:work` in a second terminal while you try the app. Without it, no notifications appear.
+
 ## API
 
 Endpoints are under `/api/v1`. Register or log in to get a token, then send it as `Authorization: Bearer <token>`.
@@ -59,12 +70,22 @@ If your MySQL user has a password, add it to `.env` before running the migration
 
 ## Notifications and uploads
 
-- Status notifications are queued. Run `php artisan queue:work` to send them. With `MAIL_MAILER=log` they are written to `storage/logs/laravel.log`.
+- Status notifications appear in the app and are emailed. Both are queued, so run `php artisan queue:work`. With `MAIL_MAILER=log` they are written to `storage/logs/laravel.log`.
 - Resumes may be up to 5 MB, so set `upload_max_filesize=5M` (or higher) and `post_max_size=8M` in `php.ini`.
 
 ## Deployment
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the production checklist, backups, monitoring and rollback.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/DATABASE.md](docs/DATABASE.md) | Tables, relationships and indexes |
+| [docs/API.md](docs/API.md) | REST API and Postman collection |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Production setup, backups and rollback |
+| [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) | Security checks, fixes and known gaps |
+| [docs/DEMO.md](docs/DEMO.md) | Walkthrough with screenshots |
 
 ## Admin and performance
 
